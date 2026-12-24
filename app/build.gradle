@@ -1,5 +1,26 @@
 apply plugin: 'com.android.application'
 
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { stream ->
+        localProperties.load(stream)
+    }
+}
+
+def tmdbApiKey = localProperties.getProperty('TMDB_API_KEY')
+if (tmdbApiKey == null || tmdbApiKey.trim().isEmpty()) {
+    tmdbApiKey = System.getenv('TMDB_API_KEY')
+}
+if (tmdbApiKey == null) {
+    tmdbApiKey = ''
+}
+tmdbApiKey = tmdbApiKey.trim()
+if (tmdbApiKey.length() >= 2 && tmdbApiKey.startsWith('"') && tmdbApiKey.endsWith('"')) {
+    tmdbApiKey = tmdbApiKey.substring(1, tmdbApiKey.length() - 1)
+}
+def tmdbApiKeyForBuildConfig = '"' + tmdbApiKey.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
 android {
     compileSdkVersion 28
     defaultConfig {
@@ -14,10 +35,10 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            buildConfigField 'String', "API_KEY", MovieCatalog_KEY
+            buildConfigField 'String', "API_KEY", tmdbApiKeyForBuildConfig
         }
         debug {
-            buildConfigField 'String', "API_KEY", MovieCatalog_KEY
+            buildConfigField 'String', "API_KEY", tmdbApiKeyForBuildConfig
         }
     }
 }
